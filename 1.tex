@@ -1,0 +1,174 @@
+#include <stdio.h>
+#include <math.h>
+#include <stdlib.h>
+
+double Height(double x){
+    return 2*pow(x,3) - 2*pow(x,2) + 5*x + 4;
+}
+
+double Left_S(double a,double b,int steps){
+    double delt_x = (b - a) / steps;  
+    double S = 0;
+    for (int i = 0; i < steps; i++){
+        S = S + Height(a + delt_x * i) * delt_x;  
+    }
+    return S;
+}
+
+double Integral_S(double a, double b){
+    double F_a = 0.5 * pow(a,4) - (2.0/3.0) * pow(a,3) + 2.5 * a * a + 4 * a;
+    double F_b = 0.5 * pow(b,4) - (2.0/3.0) * pow(b,3) + 2.5 * b * b + 4 * b;
+    return F_b - F_a;  // F(b) - F(a)
+}
+
+double FindRoot() {
+    double left = -2.0, right = 0.0;
+    double eps = 1e-10;
+    
+    for (int i = 0; i < 100; i++) {
+        double mid = (left + right) / 2.0;
+        double f_mid = 2*pow(mid,3) - 2*mid*mid + 5*mid + 4;
+        
+        if (fabs(f_mid) < eps) return mid;
+        
+        double f_left = 2*pow(left,3) - 2*left*left + 5*left + 4;
+        if (f_left * f_mid < 0) {
+            right = mid;
+        } else {
+            left = mid;
+        }
+    }
+    return (left + right) / 2.0;
+}
+
+int main() {
+    double x_1 = -2, x_2 = -2;  
+    int choice, steps = 0;
+    double root = FindRoot();  
+    
+    printf("=== ВЫЧИСЛЕНИЕ ПЛОЩАДИ КРИВОЛИНЕЙНОЙ ТРАПЕЦИИ ===\n");
+    printf("Функция: f(x) = 2x^3 - 2x^2 + 5x + 4\n");
+    printf("Корень функции (пересечение с осью OX): %.4lf\n\n", root);
+    
+    while (1) {
+        printf("\n--- МЕНЮ ---\n");
+        printf("1. Верхняя граница интеграла: %.4lf\n", x_1);
+        printf("2. Нижняя граница интеграла: %.4lf\n", x_2);
+        printf("3. Количество шагов интегрирования: %d\n", steps);
+        printf("4. Вывод результата\n");
+        printf("5. Вывод точности\n");
+        printf("6. Выйти\n");
+        printf("Выберите пункт меню: ");
+        
+        if (scanf("%d", &choice) != 1) {
+            printf("Ошибка! Введите число от 1 до 6.\n");
+            while (getchar() != '\n');
+            continue;
+        }
+        
+        switch (choice) {
+            case 1: {  
+                double x1;
+                printf("Введите верхний предел интегрирования: ");
+                scanf("%lf", &x1);
+                if (x1 >= root) {
+                    x_1 = x1;
+                    printf("Верхняя граница установлена: %.4lf\n", x_1);
+                } else {
+                    printf("Ошибка! Верхняя граница должна быть не меньше корня (%.4lf)\n", root);
+                    printf("Граница автоматически установлена на корень\n");
+                    x_1 = root;
+                }
+                break;
+            }
+            case 2: {  
+                double x2;
+                printf("Введите нижний предел интегрирования: ");
+                scanf("%lf", &x2);
+                if (x2 >= root) {
+                    x_2 = x2;
+                    printf("Нижняя граница установлена: %.4lf\n", x_2);
+                } else {
+                    printf("Ошибка! Нижняя граница должна быть не меньше корня (%.4lf)\n", root);
+                    printf("Граница автоматически установлена на корень\n");
+                    x_2 = root;
+                }
+                break;
+            }
+            case 3: {  
+                int x;
+                printf("Введите количество шагов интегрирования: ");
+                scanf("%d", &x);
+                if (x <= 0) {
+                    printf("Количество шагов должно быть минимум 1, установлено значение 1\n");
+                    steps = 1;
+                } else {
+                    printf("Количество шагов установлено: %d\n", x);
+                    steps = x;
+                }
+                break;
+            }
+            case 4: {  
+                if ((x_1 == -2) || (x_2 == -2) || (steps == 0)) {
+                    printf("ОШИБКА! Сначала введите все данные для расчета площади!\n");
+                    break;
+                } else if (x_1 < x_2) {
+                    printf("ОШИБКА! Верхний предел должен быть не меньше нижнего!\n");
+                    break;
+                } else {
+                    double left_result = Left_S(x_1, x_2, steps);
+                    double exact_result = Integral_S(x_2, x_1);
+                    printf("\n=== РЕЗУЛЬТАТЫ ВЫЧИСЛЕНИЙ ===\n");
+                    printf("Площадь методом левых прямоугольников: %.10lf\n", left_result);
+                    printf("Площадь методом Ньютона-Лейбница: %.10lf\n", exact_result);
+                    printf("Разница: %.10lf\n", fabs(left_result - exact_result));
+                    printf("\n");
+                }
+                break;
+            }
+            case 5: {  
+                if ((x_1 == -2) || (x_2 == -2) || (steps == 0)) {
+                    printf("ОШИБКА! Сначала введите все данные для расчета площади!\n");
+                    break;
+                } else if (x_1 < x_2) {
+                    printf("ОШИБКА! Верхний предел должен быть не меньше нижнего!\n");
+                    break;
+                } else {
+                    double exact = Integral_S(x_2, x_1);
+                    double approx = Left_S(x_1, x_2, steps);
+                    double abs_error = fabs(exact - approx);
+                    double rel_error = 0;
+                    
+                    if (fabs(exact) > 1e-15) {
+                        rel_error = (abs_error / fabs(exact)) * 100.0;
+                    }
+                    
+                    printf("\n=== АНАЛИЗ ТОЧНОСТИ ===\n");
+                    printf("Абсолютная погрешность: %.10lf\n", abs_error);
+                    printf("Относительная погрешность: %.6lf %%\n", rel_error);
+                    
+                    if (rel_error < 0.01) {
+                        printf("Оценка точности: ОТЛИЧНО\n");
+                    } else if (rel_error < 1.0) {
+                        printf("Оценка точности: ХОРОШО\n");
+                    } else if (rel_error < 5.0) {
+                        printf("Оценка точности: УДОВЛЕТВОРИТЕЛЬНО\n");
+                    } else {
+                        printf("Оценка точности: НЕУДОВЛЕТВОРИТЕЛЬНО (увеличьте количество шагов)\n");
+                    }
+                    printf("\n");
+                }
+                break;
+            }
+            case 6:  
+                printf("\nПрограмма завершена. Спасибо за использование!\n");
+                printf("==========================================\n");
+                return 0;
+            default:
+                printf("Неверный выбор! Введите число от 1 до 6.\n");
+                break;
+        }
+    }
+    
+    return 0;
+}
